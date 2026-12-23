@@ -18,9 +18,9 @@
 
 | Model | Type | Response Time | Quality (1–5) | Observation |
 |---|---|---|---|---|
-| Groq Large | Cloud | [Actual time] | [Score] | [Observation] |
-| Groq Small | Cloud | [Actual time] | [Score] | [Observation] |
-| Ollama Llama 3.2 | Local | [Actual time] | [Score] | [Observation] |
+| Groq Large | Cloud | 0.60 | 5 | clear goal-oriented defination |
+| Groq Small | Cloud | 0.36 | 5 | solid summary |
+| Ollama Llama 3.2 | Local | 8.25 | 4 | good defination |
 
 ## Prompts Tested
 
@@ -42,9 +42,9 @@ StudyBuddy can now switch between Groq and Ollama without changing the rest of t
 
 ## My Model Choice
 
-**Selected model:** [Your chosen model]
+**Selected model:** openai/gpt-oss-120b
 
-**Reason:** [Explain based on your actual results, speed, answer quality, privacy, and availability.]
+**Reason:** Better answer quality
 
 ## Key Takeaway
 
