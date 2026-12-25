@@ -1,26 +1,28 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+
 from studybuddy.llm import get_llm
+from studybuddy.schemas import FlashcardSet, QuizSet
+
 
 llm = get_llm()
 
-# Chain 1: Explain a topic
+
+# Day 4: Explain a topic
 explain_prompt = ChatPromptTemplate.from_messages([
     (
         "system",
-        "You are a patient teacher. Explain topics to a "
-        "{level} learner in under 120 words using simple language."
+        "Explain topics to a {level} learner in under 120 words."
     ),
-    ("human", "Explain {topic}.")
+    ("human", "Explain {topic}."),
 ])
 
 explain_chain = explain_prompt | llm | StrOutputParser()
 
 
-# Chain 2: Convert the explanation into revision notes
+# Day 4: Explain first, then make revision points
 revision_prompt = ChatPromptTemplate.from_template(
-    "Convert the following explanation into exactly "
-    "3 short revision bullet points:\n\n{text}"
+    "Turn this explanation into 3 short revision bullet points:\n\n{text}"
 )
 
 study_chain = (
@@ -32,37 +34,82 @@ study_chain = (
 )
 
 
+# Day 5: Generate five flashcards
+def make_flashcards(topic: str):
+    card_maker = llm.with_structured_output(FlashcardSet)
+
+    result = card_maker.invoke(
+        f"Make exactly five beginner-friendly flashcards about {topic}. "
+        "Keep the answers concise and factually correct."
+    )
+
+    return result
+
+
+# Day 5: Generate three quiz questions
+def make_quiz(topic: str):
+    quiz_maker = llm.with_structured_output(QuizSet)
+
+    result = quiz_maker.invoke(
+        f"Create exactly three beginner-friendly multiple-choice "
+        f"questions about {topic}. Each question must have exactly "
+        "four options and one correct answer. The correct_index must "
+        "be zero-based (0, 1, 2, or 3). Include a brief explanation."
+    )
+
+    # Additional validation after model response
+    for question in result.questions:
+        if len(question.options) != 4:
+            raise ValueError("Each question must have four options.")
+
+        if not 0 <= question.correct_index <= 3:
+            raise ValueError("Correct answer index must be from 0 to 3.")
+
+    return result
+
+
 if __name__ == "__main__":
+    topic = "Prompt Templates"
 
-    # Test explanation chain
-    explanation = explain_chain.invoke({
-        "level": "college",
-        "topic": "Embeddings"
-    })
+    print("\n===== FLASHCARDS =====")
+    flashcards = make_flashcards(topic)
 
-    print("\nEXPLANATION:")
-    print(explanation)
+    for i, card in enumerate(flashcards.cards, start=1):
+        print(f"\nCard {i}")
+        print("Q:", card.question)
+        print("A:", card.answer)
 
-    # Test two-step study chain
-    notes = study_chain.invoke({
-        "level": "college",
-        "topic": "Embeddings"
-    })
+    print("\n===== QUIZ =====")
+    quiz = make_quiz(topic)
 
-    print("\nREVISION NOTES:")
-    print(notes)
+    score = 0
 
-    # Batch processing
-    topics = [
-        {"level": "college", "topic": "Tokens"},
-        {"level": "college", "topic": "Temperature"},
-        {"level": "college", "topic": "Context Window"}
-    ]
+    for i, question in enumerate(quiz.questions, start=1):
+        print(f"\nQuestion {i}: {question.question}")
 
-    results = study_chain.batch(topics)
+        for index, option in enumerate(question.options):
+            print(f"{index + 1}. {option}")
 
-    print("\nBATCH RESULTS:")
+        while True:
+            try:
+                answer = int(input("Your answer (1-4): "))
+                if 1 <= answer <= 4:
+                    break
+                print("Enter a number from 1 to 4.")
+            except ValueError:
+                print("Please enter a number.")
 
-    for topic, result in zip(topics, results):
-        print(f"\n{topic['topic']}:")
-        print(result)
+        # Convert user's 1–4 answer into Python's 0–3 index
+        user_index = answer - 1
+
+        if user_index == question.correct_index:
+            print("Correct!")
+            score += 1
+        else:
+            correct_option = question.options[question.correct_index]
+            print("Incorrect.")
+            print("Correct answer:", correct_option)
+
+        print("Explanation:", question.explanation)
+
+    print(f"\nFinal Score: {score}/{len(quiz.questions)}")
