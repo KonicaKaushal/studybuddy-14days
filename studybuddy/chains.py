@@ -4,6 +4,9 @@ from langchain_core.output_parsers import StrOutputParser
 from studybuddy.llm import get_llm
 from studybuddy.schemas import FlashcardSet, QuizSet
 
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 llm = get_llm()
 
@@ -66,6 +69,70 @@ def make_quiz(topic: str):
             raise ValueError("Correct answer index must be from 0 to 3.")
 
     return result
+
+
+# Day 8: Summarisation
+
+summary_prompt = ChatPromptTemplate.from_template(
+    """
+Summarise the following study material for a college student.
+
+Rules:
+- Use simple, clear language.
+- Highlight the most important concepts.
+- Present the summary in 5 bullet points.
+- Do not add facts that are not present in the source.
+
+Document:
+{text}
+"""
+)
+
+summarise_chain = summary_prompt | llm | StrOutputParser()
+
+
+def summarise_stuff(documents):
+    """
+    Summarise all documents together.
+    Suitable for short material that fits the model context.
+    """
+
+    text = "\n\n".join(
+        doc.page_content for doc in documents
+    )
+
+    return summarise_chain.invoke({"text": text})
+
+
+def summarise_map_reduce(documents):
+    """
+    Summarise each chunk separately, then summarise
+    the intermediate summaries.
+    """
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=3000,
+        chunk_overlap=200
+    )
+
+    chunks = splitter.split_documents(documents)
+
+    # Map: create a summary for every chunk
+    chunk_summaries = summarise_chain.batch(
+        [
+            {"text": chunk.page_content}
+            for chunk in chunks
+        ]
+    )
+
+    # Reduce: combine the chunk summaries
+    combined_summaries = "\n\n".join(chunk_summaries)
+
+    final_summary = summarise_chain.invoke(
+        {"text": combined_summaries}
+    )
+
+    return final_summary
 
 
 if __name__ == "__main__":
