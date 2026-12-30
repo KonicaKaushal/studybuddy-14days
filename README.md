@@ -82,3 +82,28 @@ Add your app screenshot here.
 - RAG-based study notes
 - Interactive quiz interface
 - Agent-based workflows
+
+
+## StudyBuddy v0.2 - RAG Chatbot
+
+StudyBuddy now supports Retrieval-Augmented Generation (RAG).
+
+### Features
+
+- Load PDF and TXT study notes
+- Split documents into chunks
+- Generate local Hugging Face embeddings
+- Store chunks in Chroma
+- Retrieve relevant passages using semantic search
+- Generate grounded answers using Groq or Ollama
+- Display sources and page references
+- Respond when information is missing from the notes
+
+### Run the App
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Select **Ask my notes** to query your personal knowledge base.

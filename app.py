@@ -8,6 +8,9 @@ from studybuddy.chains import study_chain, make_flashcards
 
 from studybuddy.loaders import load_all
 from studybuddy.chains import summarise_stuff, summarise_map_reduce
+
+from studybuddy.rag import rag_chain
+from studybuddy.kb import get_retriever
 # -----------------------------
 # StudyBuddy Persona
 # -----------------------------
@@ -62,8 +65,8 @@ st.sidebar.title("📚 StudyBuddy")
 st.sidebar.write("Your AI-powered study assistant")
 
 mode = st.sidebar.radio(
-    "Choose a mode",
-    ["Chat", "Explain", "Flashcards"]
+    "Choose mode",
+    ["Chat", "Explain", "Flashcards", "Ask my notes"]
 )
 
 topic = st.sidebar.text_input(
@@ -189,6 +192,58 @@ elif mode == "Flashcards":
 # Chat Mode
 # -----------------------------
 
+elif mode == "Ask my notes":
+
+    st.subheader("Ask StudyBuddy about your notes")
+
+    st.write(
+        "Ask a question based on your PDFs and text files. "
+        "StudyBuddy will retrieve relevant passages and "
+        "answer using your knowledge base."
+    )
+
+    question = st.chat_input(
+        "Ask a question from your notes..."
+    )
+
+    if question:
+
+        with st.spinner("Searching your notes..."):
+
+            answer = rag_chain.invoke(question)
+
+        st.chat_message("user").write(question)
+
+        with st.chat_message("assistant"):
+            st.markdown(answer)
+
+            # Show retrieved documents and metadata
+            with st.expander("View retrieved sources"):
+
+                docs = get_retriever(k=4).invoke(question)
+
+                for i, doc in enumerate(docs, start=1):
+
+                    source = doc.metadata.get(
+                        "source", "Unknown source"
+                    )
+
+                    page = doc.metadata.get("page")
+
+                    if page is not None:
+                        page = page + 1
+                    else:
+                        page = "N/A"
+
+                    st.markdown(
+                        f"**Source {i}:** `{source}`  \n"
+                        f"**Page:** {page}"
+                    )
+
+                    st.write(doc.page_content)
+
+                    st.divider()
+
 elif mode == "Chat":
 
     st.subheader("💬 Chat with StudyBuddy")
@@ -252,3 +307,4 @@ elif mode == "Chat":
                 "content": reply
             }
         )
+
