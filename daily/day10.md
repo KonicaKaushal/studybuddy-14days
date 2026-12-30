@@ -36,29 +36,13 @@ Persistence directory: `./chroma_db`
 
 | Question | Correct Passage Retrieved? | Source | Page |
 |---|---|---|---|
-| Question 1 | Yes / No | Fill result | Fill result |
-| Question 2 | Yes / No | Fill result | Fill result |
-| Question 3 | Yes / No | Fill result | Fill result |
-| Question 4 | Yes / No | Fill result | Fill result |
-| Question 5 | Yes / No | Fill result | Fill result |
+| Question 1 | Yes | data\my_notes.pdf | 4 |
+| Question 2 | Yes | data\my_notes.pdf | 4 |
+| Question 3 | No | data\my_notes.pdf | 0 |
+| Question 4 | Yes | data\my_notes.pdf | 4 |
+| Question 5 | Yes | data\my_notes.pdf | 4 |
 
-**Correct retrievals:** __ / 5
-
-## Retrieval Comparison
-
-| Method | Relevant? | Repetitive? | Observation |
-|---|---|---|---|
-| Similarity k=2 | Fill result | Fill result | Fill result |
-| Similarity k=6 | Fill result | Fill result | Fill result |
-| MMR k=6 | Fill result | Fill result | Fill result |
-
-## Observation
-
-- Did semantic search retrieve useful passages?
-- Did k=6 improve the context over k=2?
-- Did MMR reduce repetitive results?
-- Which question produced the most surprising retrieval?
-- How did the retrieved passage compare with keyword search?
+**Correct retrievals:** 4 / 5
 
 ## Files Added or Updated
 
