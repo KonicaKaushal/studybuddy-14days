@@ -1,11 +1,11 @@
-
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_chroma import Chroma
 
 from studybuddy.loaders import load_all
 
 
-# Split documents into smaller chunks for retrieval
+# Split documents into chunks
 def split_docs(docs, chunk_size=1000, chunk_overlap=200):
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
@@ -14,38 +14,80 @@ def split_docs(docs, chunk_size=1000, chunk_overlap=200):
         add_start_index=True
     )
 
-    chunks = splitter.split_documents(docs)
-
-    return chunks
+    return splitter.split_documents(docs)
 
 
-# Load a local Hugging Face embedding model
+# Load local embedding model
 def get_embeddings():
-    embeddings = HuggingFaceEmbeddings(
+    return HuggingFaceEmbeddings(
         model_name="sentence-transformers/all-MiniLM-L6-v2"
     )
 
-    return embeddings
+
+# Create or load persistent Chroma index
+def build_index():
+    store = Chroma(
+        collection_name="studybuddy",
+        embedding_function=get_embeddings(),
+        persist_directory="./chroma_db"
+    )
+
+    # Check if the collection already has documents
+    existing = store.get(limit=1)
+
+    if not existing["ids"]:
+        print("Building StudyBuddy knowledge base...")
+
+        docs = load_all("data")
+        chunks = split_docs(docs)
+
+        if not chunks:
+            raise ValueError(
+                "No document chunks found. Check your data folder."
+            )
+
+        store.add_documents(chunks)
+
+        print(f"Indexed {len(chunks)} chunks.")
+
+    else:
+        print("Existing Chroma index found. Reusing it.")
+
+    return store
 
 
-# Run this file directly to test document splitting
-if __name__ == "__main__":
-    docs = load_all("data")
+# Get semantic search retriever
+def get_retriever(k=4, search_type="similarity"):
+    store = build_index()
 
-    print("Original documents:", len(docs))
-
-    for size in [300, 1000, 2000]:
-        chunks = split_docs(
-            docs,
-            chunk_size=size,
-            chunk_overlap=200
+    if search_type == "mmr":
+        return store.as_retriever(
+            search_type="mmr",
+            search_kwargs={
+                "k": k,
+                "fetch_k": max(10, k * 2)
+            }
         )
 
-        print(f"\nChunk size: {size}")
-        print("Number of chunks:", len(chunks))
+    return store.as_retriever(
+        search_type="similarity",
+        search_kwargs={"k": k}
+    )
 
-        if chunks:
-            print("First chunk preview:")
-            print(chunks[0].page_content[:300])
 
-            print("Metadata:", chunks[0].metadata)
+# Run this module directly
+if __name__ == "__main__":
+    store = build_index()
+
+    print("\nKnowledge base ready!")
+
+    print("Stored chunks:", store._collection.count())
+
+    retriever = get_retriever(k=3)
+
+    results = retriever.invoke("How are LLMs trained?")
+
+    for doc in results:
+        print("\nSource:", doc.metadata.get("source"))
+        print("Page:", doc.metadata.get("page"))
+        print("Text:", doc.page_content[:200])
