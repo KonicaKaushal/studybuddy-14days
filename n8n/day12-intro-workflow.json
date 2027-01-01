@@ -1,0 +1,160 @@
+{
+  "name": "StudyBuddy - Wikipedia Summarizer",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8b76a227-2da3-43fd-89dd-04238d7e0d97",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Transformer_(deep_learning_architecture)",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "37fb27b4-a3ca-4af4-8072-b41c8c0cc565",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2bf4d598-ddbc-4523-88ea-73f9e8bfe070",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "cee410e4-3f98-408b-939b-f4b55280a2f6",
+              "name": "study_text",
+              "value": "={{ $json.extract.slice(0, 800) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "01e19ce0-75c2-4cef-8bd6-1ec3446a320b",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are StudyBuddy, a helpful AI study assistant.\n\nCreate exactly 3 simple bullet points from the article below.\n\nRules:\n- Use only the provided article.\n- Explain concepts in beginner-friendly language.\n- Keep each bullet short and useful for revision.\n- Do not add information that is not in the article.\n\nArticle title:\n{{ $json.title }}\n\nArticle text:\n{{ $json.study_text }}\n\nReturn only the 3 bullet points.",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        672,
+        0
+      ],
+      "id": "158084b2-7bd0-469c-bcf3-dcc1765c80fd",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {
+          "maxTokensToSample": 300,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        608,
+        208
+      ],
+      "id": "7e19d56c-6e6f-4891-acf1-94078b30b953",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "R0XlhpAeISGlr2uC",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8eca3609-3dfb-4d83-882a-502ae1fc8478",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7344a01d6c06f5a5c5fc3b8c36a1846cc5be47eaf30edbe5b55e0c2e3e382517"
+  },
+  "nodeGroups": [],
+  "id": "kaap6G2WI7nDHDv7",
+  "tags": []
+}
