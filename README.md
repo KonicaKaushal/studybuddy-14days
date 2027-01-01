@@ -107,3 +107,33 @@ streamlit run app.py
 ```
 
 Select **Ask my notes** to query your personal knowledge base.
+
+
+## Day 12 - n8n Introduction
+
+Built my first visual AI workflow using n8n.
+
+### Workflow: StudyBuddy Wikipedia AI Summarizer
+
+**Nodes:**
+1. Manual Trigger
+2. HTTP Request
+3. Edit Fields
+4. Basic LLM Chain
+5. Groq Chat Model (sub-node)
+
+### Features
+
+- Fetches an article using the Wikipedia API.
+- Extracts title and article text using expressions.
+- Sends the content to a Groq LLM.
+- Generates three beginner-friendly study points.
+- Uses n8n credentials for API authentication.
+
+### Workflow Screenshot
+
+![StudyBuddy n8n Workflow](screenshots/day12-workflow.png)
+
+### Workflow Export
+
+`n8n/day12-intro-workflow.json`
